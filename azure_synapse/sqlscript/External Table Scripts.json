@@ -1,0 +1,17 @@
+{
+	"name": "External Table Scripts",
+	"properties": {
+		"content": {
+			"query": "\nCREATE DATABASE retail_analytics_db;\nUSE retail_analytics_db;\n\nCREATE EXTERNAL DATA SOURCE gold_data\nWITH(\n    LOCATION = 'abfss://gold@storagecustomersales.dfs.core.windows.net/'\n);\n\nCREATE EXTERNAL FILE FORMAT parquet_format\nWITH (\n    FORMAT_TYPE=PARQUET\n);\n\n\nCREATE EXTERNAL FILE FORMAT delta_format\nWITH (\n    FORMAT_TYPE=DELTA\n);\n\n-- drop EXTERNAL table dim_customers;\nCREATE EXTERNAL TABLE dim_customers(\n    customer_id INT,\n    name VARCHAR(255),\n    email VARCHAR(255),\n    city VARCHAR(255),\n    start_date DATE,\n    end_Date DATE,\n    is_current INT\n)WITH(\n    LOCATION = 'bidata/dim_customers_parquet/',\n    DATA_SOURCE = gold_data,\n    FILE_FORMAT =parquet_format\n);\n\n-- drop EXTERNAL table dim_products;\nCREATE EXTERNAL TABLE dim_products(\n    product_id INT,\n    product_name VARCHAR(255),\n    category VARCHAR(255),\n    price VARCHAR(255),\n    start_date DATE,\n    end_date DATE,\n    is_current INT\n)WITH(\n    LOCATION = 'bidata/dim_products_parquet/',\n    DATA_SOURCE = gold_data,\n    FILE_FORMAT = parquet_format\n);\n\n-- drop EXTERNAL table fact_sales;\nCREATE EXTERNAL TABLE fact_sales(\n    sale_id INT,\n    customer_id INT,\n    product_id INT,\n    quantity INT,\n    total_amount FLOAT,\n    sale_date DATE\n)WITH(\n    LOCATION ='bidata/fact_sales_parquet/',\n    DATA_SOURCE = gold_data,\n    FILE_FORMAT = parquet_format\n);\n\n\n\nSELECT TOP 10 * from dim_customers;\nSELECT TOP 10 * from dim_products;\nSELECT TOP 10 * from fact_sales;\n\n\n\n",
+			"metadata": {
+				"language": "sql"
+			},
+			"currentConnection": {
+				"databaseName": "retail_analytics_db",
+				"poolName": "Built-in"
+			},
+			"resultLimit": 5000
+		},
+		"type": "SqlQuery"
+	}
+}
