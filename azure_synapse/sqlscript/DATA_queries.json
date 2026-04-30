@@ -1,0 +1,17 @@
+{
+	"name": "DATA_queries",
+	"properties": {
+		"content": {
+			"query": "\n--TOP customers --\nSeLECT customer_id,sum(Total_amount) as total_spent\nFROM fact_sales\nGROUP BY customer_id\nORDER BY total_spent DESC;\n\n--Sales Trend\nSELECT sale_date, SUM(Total_amount) as daily_sales\nFROM fact_sales\nGROUP BY sale_date\nORDER BY sale_date;\n\n--citywise sales\nSELECT c.city, SUM(f.total_amount) AS revenue\nFROM fact_sales f\nJOIN dim_customers c ON f.customer_id = c.customer_id\nGROUP BY c.city;",
+			"metadata": {
+				"language": "sql"
+			},
+			"currentConnection": {
+				"databaseName": "retail_analytics_db",
+				"poolName": "Built-in"
+			},
+			"resultLimit": 5000
+		},
+		"type": "SqlQuery"
+	}
+}
