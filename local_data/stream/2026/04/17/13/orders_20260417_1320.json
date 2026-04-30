@@ -1,0 +1,12 @@
+{"event_type": "ORDER_CREATED", "order_id": 5680, "customer_id": 59, "product_id": 14, "amount": 4964, "event_time": "2026-04-17T13:20:39.877964", "last_updated": "2026-04-17T13:20:39.877981"}
+{"event_type": "ORDER_UPDATED", "order_id": 5995, "customer_id": 43, "product_id": 35, "amount": 1550, "event_time": "2026-04-14T10:00:00", "last_updated": "2026-04-17T13:20:41.879717"}
+{"event_type": "ORDER_CREATED", "order_id": 3932, "customer_id": 68, "product_id": 43, "amount": 540, "event_time": "2026-04-17T13:20:43.880936", "last_updated": "2026-04-17T13:20:43.880945"}
+{"event_type": "ORDER_CREATED", "order_id": 7110, "customer_id": 88, "product_id": 16, "amount": 2428, "event_time": "2026-04-14T10:00:00", "last_updated": "2026-04-17T13:20:45.882132"}
+{"event_type": "ORDER_UPDATED", "order_id": 4180, "customer_id": 20, "product_id": 47, "amount": 1884, "event_time": "2026-04-14T10:00:00", "last_updated": "2026-04-17T13:20:47.883531"}
+{"event_type": "ORDER_CREATED", "order_id": 2690, "customer_id": 41, "product_id": 36, "amount": 4231, "event_time": "2026-04-17T13:20:49.884568", "last_updated": "2026-04-17T13:20:49.884577"}
+{"event_type": "ORDER_UPDATED", "order_id": 7012, "customer_id": 55, "product_id": 43, "amount": 915, "event_time": "2026-04-17T13:20:51.885830", "last_updated": "2026-04-17T13:20:51.885839"}
+{"event_type": "ORDER_CREATED", "order_id": 1481, "customer_id": 23, "product_id": 6, "amount": 1121, "event_time": "2026-04-17T13:20:53.887108", "last_updated": "2026-04-17T13:20:53.887116"}
+{"event_type": "ORDER_CREATED", "order_id": 1481, "customer_id": 23, "product_id": 6, "amount": 1121, "event_time": "2026-04-17T13:20:53.887108", "last_updated": "2026-04-17T13:20:53.887116"}
+{"event_type": "ORDER_CANCELLED", "order_id": 1810, "customer_id": 41, "product_id": 5, "amount": 1358, "event_time": "2026-04-17T13:20:55.888243", "last_updated": "2026-04-17T13:20:55.888250"}
+{"event_type": "ORDER_UPDATED", "order_id": 9515, "customer_id": 70, "product_id": 6, "amount": 508, "event_time": "2026-04-14T10:00:00", "last_updated": "2026-04-17T13:20:57.889597"}
+{"event_type": "ORDER_CREATED", "order_id": 2056, "customer_id": 26, "product_id": 13, "amount": 4066, "event_time": "2026-04-17T13:20:59.890614", "last_updated": "2026-04-17T13:20:59.890623"}
