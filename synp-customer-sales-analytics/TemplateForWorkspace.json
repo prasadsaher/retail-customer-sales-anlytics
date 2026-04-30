@@ -1,0 +1,137 @@
+{
+	"$schema": "http://schema.management.azure.com/schemas/2015-01-01/deploymentTemplate.json#",
+	"contentVersion": "1.0.0.0",
+	"parameters": {
+		"workspaceName": {
+			"type": "string",
+			"metadata": "Workspace name",
+			"defaultValue": "synp-customer-sales-analytics"
+		},
+		"synp-customer-sales-analytics-WorkspaceDefaultSqlServer_connectionString": {
+			"type": "secureString",
+			"metadata": "Secure string for 'connectionString' of 'synp-customer-sales-analytics-WorkspaceDefaultSqlServer'",
+			"defaultValue": "Integrated Security=False;Encrypt=True;Connection Timeout=30;Data Source=tcp:synp-customer-sales-analytics.sql.azuresynapse.net,1433;Initial Catalog=@{linkedService().DBName}"
+		},
+		"synp-customer-sales-analytics-WorkspaceDefaultStorage_properties_typeProperties_url": {
+			"type": "string",
+			"defaultValue": "https://storagecustomersales.dfs.core.windows.net"
+		}
+	},
+	"variables": {
+		"workspaceId": "[concat('Microsoft.Synapse/workspaces/', parameters('workspaceName'))]"
+	},
+	"resources": [
+		{
+			"name": "[concat(parameters('workspaceName'), '/synp-customer-sales-analytics-WorkspaceDefaultSqlServer')]",
+			"type": "Microsoft.Synapse/workspaces/linkedServices",
+			"apiVersion": "2019-06-01-preview",
+			"properties": {
+				"parameters": {
+					"DBName": {
+						"type": "String"
+					}
+				},
+				"annotations": [],
+				"type": "AzureSqlDW",
+				"typeProperties": {
+					"connectionString": "[parameters('synp-customer-sales-analytics-WorkspaceDefaultSqlServer_connectionString')]"
+				},
+				"connectVia": {
+					"referenceName": "AutoResolveIntegrationRuntime",
+					"type": "IntegrationRuntimeReference"
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('workspaceId'), '/integrationRuntimes/AutoResolveIntegrationRuntime')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('workspaceName'), '/synp-customer-sales-analytics-WorkspaceDefaultStorage')]",
+			"type": "Microsoft.Synapse/workspaces/linkedServices",
+			"apiVersion": "2019-06-01-preview",
+			"properties": {
+				"annotations": [],
+				"type": "AzureBlobFS",
+				"typeProperties": {
+					"url": "[parameters('synp-customer-sales-analytics-WorkspaceDefaultStorage_properties_typeProperties_url')]"
+				},
+				"connectVia": {
+					"referenceName": "AutoResolveIntegrationRuntime",
+					"type": "IntegrationRuntimeReference"
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('workspaceId'), '/integrationRuntimes/AutoResolveIntegrationRuntime')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('workspaceName'), '/AutoResolveIntegrationRuntime')]",
+			"type": "Microsoft.Synapse/workspaces/integrationRuntimes",
+			"apiVersion": "2019-06-01-preview",
+			"properties": {
+				"type": "Managed",
+				"typeProperties": {
+					"computeProperties": {
+						"location": "AutoResolve",
+						"dataFlowProperties": {
+							"computeType": "General",
+							"coreCount": 8,
+							"timeToLive": 0
+						}
+					}
+				}
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('workspaceName'), '/WorkspaceSystemIdentity')]",
+			"type": "Microsoft.Synapse/workspaces/credentials",
+			"apiVersion": "2019-06-01-preview",
+			"properties": {
+				"type": "ManagedIdentity",
+				"typeProperties": {}
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('workspaceName'), '/DATA_queries')]",
+			"type": "Microsoft.Synapse/workspaces/sqlscripts",
+			"apiVersion": "2019-06-01-preview",
+			"properties": {
+				"content": {
+					"query": "\n--TOP customers --\nSeLECT customer_id,sum(Total_amount) as total_spent\nFROM fact_sales\nGROUP BY customer_id\nORDER BY total_spent DESC;\n\n--Sales Trend\nSELECT sale_date, SUM(Total_amount) as daily_sales\nFROM fact_sales\nGROUP BY sale_date\nORDER BY sale_date;\n\n--citywise sales\nSELECT c.city, SUM(f.total_amount) AS revenue\nFROM fact_sales f\nJOIN dim_customers c ON f.customer_id = c.customer_id\nGROUP BY c.city;",
+					"metadata": {
+						"language": "sql"
+					},
+					"currentConnection": {
+						"databaseName": "retail_analytics_db",
+						"poolName": "Built-in"
+					},
+					"resultLimit": 5000
+				},
+				"type": "SqlQuery"
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('workspaceName'), '/External Table Scripts')]",
+			"type": "Microsoft.Synapse/workspaces/sqlscripts",
+			"apiVersion": "2019-06-01-preview",
+			"properties": {
+				"content": {
+					"query": "\nCREATE DATABASE retail_analytics_db;\nUSE retail_analytics_db;\n\nCREATE EXTERNAL DATA SOURCE gold_data\nWITH(\n    LOCATION = 'abfss://gold@storagecustomersales.dfs.core.windows.net/'\n);\n\nCREATE EXTERNAL FILE FORMAT parquet_format\nWITH (\n    FORMAT_TYPE=PARQUET\n);\n\n\nCREATE EXTERNAL FILE FORMAT delta_format\nWITH (\n    FORMAT_TYPE=DELTA\n);\n\n-- drop EXTERNAL table dim_customers;\nCREATE EXTERNAL TABLE dim_customers(\n    customer_id INT,\n    name VARCHAR(255),\n    email VARCHAR(255),\n    city VARCHAR(255),\n    start_date DATE,\n    end_Date DATE,\n    is_current INT\n)WITH(\n    LOCATION = 'bidata/dim_customers_parquet/',\n    DATA_SOURCE = gold_data,\n    FILE_FORMAT =parquet_format\n);\n\n-- drop EXTERNAL table dim_products;\nCREATE EXTERNAL TABLE dim_products(\n    product_id INT,\n    product_name VARCHAR(255),\n    category VARCHAR(255),\n    price VARCHAR(255),\n    start_date DATE,\n    end_date DATE,\n    is_current INT\n)WITH(\n    LOCATION = 'bidata/dim_products_parquet/',\n    DATA_SOURCE = gold_data,\n    FILE_FORMAT = parquet_format\n);\n\n-- drop EXTERNAL table fact_sales;\nCREATE EXTERNAL TABLE fact_sales(\n    sale_id INT,\n    customer_id INT,\n    product_id INT,\n    quantity INT,\n    total_amount FLOAT,\n    sale_date DATE\n)WITH(\n    LOCATION ='bidata/fact_sales_parquet/',\n    DATA_SOURCE = gold_data,\n    FILE_FORMAT = parquet_format\n);\n\n\n\nSELECT TOP 10 * from dim_customers;\nSELECT TOP 10 * from dim_products;\nSELECT TOP 10 * from fact_sales;\n\n\n\n",
+					"metadata": {
+						"language": "sql"
+					},
+					"currentConnection": {
+						"databaseName": "retail_analytics_db",
+						"poolName": "Built-in"
+					},
+					"resultLimit": 5000
+				},
+				"type": "SqlQuery"
+			},
+			"dependsOn": []
+		}
+	]
+}
