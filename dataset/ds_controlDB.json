@@ -1,0 +1,17 @@
+{
+	"name": "ds_controlDB",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_control_db",
+			"type": "LinkedServiceReference"
+		},
+		"annotations": [],
+		"type": "AzureSqlTable",
+		"schema": [],
+		"typeProperties": {
+			"schema": "metadata",
+			"table": "table_control"
+		}
+	},
+	"type": "Microsoft.DataFactory/factories/datasets"
+}

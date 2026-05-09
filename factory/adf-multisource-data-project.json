@@ -1,0 +1,15 @@
+{
+	"name": "adf-multisource-data-project",
+	"properties": {
+		"trustModeClaimForMi": {
+			"value": "Enabled",
+			"editable": true
+		}
+	},
+	"location": "centralindia",
+	"identity": {
+		"type": "SystemAssigned",
+		"principalId": "19ffadf5-9376-46da-898f-7e91519d1baf",
+		"tenantId": "43c13725-1972-4e7d-a126-536dc41b951e"
+	}
+}

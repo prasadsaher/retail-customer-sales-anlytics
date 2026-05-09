@@ -1,0 +1,251 @@
+{
+	"name": "testPipeline",
+	"properties": {
+		"activities": [
+			{
+				"name": "LK_Table_Control",
+				"type": "Lookup",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "AzureSqlSource",
+						"sqlReaderQuery": {
+							"value": "SELECT  *\nFROM metadata.table_control\nWhere is_active=1 and source_type='postgres'",
+							"type": "Expression"
+						},
+						"queryTimeout": "02:00:00",
+						"partitionOption": "None"
+					},
+					"dataset": {
+						"referenceName": "ds_controlDB",
+						"type": "DatasetReference"
+					},
+					"firstRowOnly": false
+				}
+			},
+			{
+				"name": "forEachTableFromPostgres",
+				"type": "ForEach",
+				"dependsOn": [
+					{
+						"activity": "LK_Table_Control",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"items": {
+						"value": "@activity('LK_Table_Control').output.value",
+						"type": "Expression"
+					},
+					"isSequential": false,
+					"batchCount": 2,
+					"activities": [
+						{
+							"name": "Set variable1",
+							"type": "SetVariable",
+							"dependsOn": [],
+							"policy": {
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"variableName": "debug_Value",
+								"value": {
+									"value": "@concat('Schema: ',item().schema_name,', Table: ',item().table_name)",
+									"type": "Expression"
+								}
+							}
+						},
+						{
+							"name": "CheckIFIncrementalLoad",
+							"type": "IfCondition",
+							"dependsOn": [],
+							"userProperties": [],
+							"typeProperties": {
+								"expression": {
+									"value": "@equals(toUpper(item().load_type),'INCREMENTAL')",
+									"type": "Expression"
+								},
+								"ifTrueActivities": [
+									{
+										"name": "CopyTableToBronze",
+										"type": "Copy",
+										"dependsOn": [],
+										"policy": {
+											"timeout": "0.12:00:00",
+											"retry": 0,
+											"retryIntervalInSeconds": 30,
+											"secureOutput": false,
+											"secureInput": false
+										},
+										"userProperties": [],
+										"typeProperties": {
+											"source": {
+												"type": "PostgreSqlV2Source",
+												"query": {
+													"value": "@concat('SELECT * FROM ',item().schema_name,'.',item().table_name,' WHERE ', item().watermark_column,' > ''', item().watermark_value,'''')",
+													"type": "Expression"
+												},
+												"queryTimeout": "02:00:00"
+											},
+											"sink": {
+												"type": "ParquetSink",
+												"storeSettings": {
+													"type": "AzureBlobFSWriteSettings"
+												},
+												"formatSettings": {
+													"type": "ParquetWriteSettings"
+												}
+											},
+											"enableStaging": false,
+											"translator": {
+												"type": "TabularTranslator",
+												"typeConversion": true,
+												"typeConversionSettings": {
+													"allowDataTruncation": true,
+													"treatBooleanAsNumber": false
+												}
+											}
+										},
+										"inputs": [
+											{
+												"referenceName": "ds_postgres_table",
+												"type": "DatasetReference",
+												"parameters": {
+													"schema_name": {
+														"value": "@item().schema_name",
+														"type": "Expression"
+													},
+													"table_name": {
+														"value": "@item().table_name",
+														"type": "Expression"
+													}
+												}
+											}
+										],
+										"outputs": [
+											{
+												"referenceName": "ds_sink_bronze",
+												"type": "DatasetReference",
+												"parameters": {
+													"sink_path": {
+														"value": "@item().sink_path",
+														"type": "Expression"
+													},
+													"file_name": {
+														"value": "@concat(item().table_name,'.',item().file_format)",
+														"type": "Expression"
+													}
+												}
+											}
+										]
+									},
+									{
+										"name": "LookupLatestWatermarkValue",
+										"type": "Lookup",
+										"dependsOn": [
+											{
+												"activity": "CopyTableToBronze",
+												"dependencyConditions": [
+													"Succeeded"
+												]
+											}
+										],
+										"policy": {
+											"timeout": "0.12:00:00",
+											"retry": 0,
+											"retryIntervalInSeconds": 30,
+											"secureOutput": false,
+											"secureInput": false
+										},
+										"userProperties": [],
+										"typeProperties": {
+											"source": {
+												"type": "PostgreSqlV2Source",
+												"query": {
+													"value": "@concat(\n'SELECT MAX(',\nitem().watermark_column,\n') AS max_watermark FROM ',\nitem().schema_name,\n'.',\nitem().table_name\n)",
+													"type": "Expression"
+												},
+												"queryTimeout": "02:00:00"
+											},
+											"dataset": {
+												"referenceName": "ds_postgres_table",
+												"type": "DatasetReference",
+												"parameters": {
+													"schema_name": {
+														"value": "@item().schema_name",
+														"type": "Expression"
+													},
+													"table_name": {
+														"value": "@item().table_name",
+														"type": "Expression"
+													}
+												}
+											}
+										}
+									},
+									{
+										"name": "UpdateWatermarkScript",
+										"type": "Script",
+										"dependsOn": [
+											{
+												"activity": "LookupLatestWatermarkValue",
+												"dependencyConditions": [
+													"Succeeded"
+												]
+											}
+										],
+										"policy": {
+											"timeout": "0.12:00:00",
+											"retry": 0,
+											"retryIntervalInSeconds": 30,
+											"secureOutput": false,
+											"secureInput": false
+										},
+										"userProperties": [],
+										"linkedServiceName": {
+											"referenceName": "ls_control_db",
+											"type": "LinkedServiceReference"
+										},
+										"typeProperties": {
+											"scripts": [
+												{
+													"type": "Query",
+													"text": {
+														"value": "@concat('Update metadata.table_control SET ','')",
+														"type": "Expression"
+													}
+												}
+											],
+											"scriptBlockExecutionTimeout": "02:00:00"
+										}
+									}
+								]
+							}
+						}
+					]
+				}
+			}
+		],
+		"variables": {
+			"debug_Value": {
+				"type": "String"
+			}
+		},
+		"annotations": [],
+		"lastPublishTime": "2026-05-09T06:55:08Z"
+	},
+	"type": "Microsoft.DataFactory/factories/pipelines"
+}

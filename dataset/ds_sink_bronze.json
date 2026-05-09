@@ -1,0 +1,35 @@
+{
+	"name": "ds_sink_bronze",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_storageaccountdatalake",
+			"type": "LinkedServiceReference"
+		},
+		"parameters": {
+			"sink_path": {
+				"type": "string"
+			},
+			"file_name": {
+				"type": "string"
+			}
+		},
+		"annotations": [],
+		"type": "Parquet",
+		"typeProperties": {
+			"location": {
+				"type": "AzureBlobFSLocation",
+				"fileName": {
+					"value": "@dataset().file_name",
+					"type": "Expression"
+				},
+				"fileSystem": {
+					"value": "@dataset().sink_path",
+					"type": "Expression"
+				}
+			},
+			"compressionCodec": "snappy"
+		},
+		"schema": []
+	},
+	"type": "Microsoft.DataFactory/factories/datasets"
+}

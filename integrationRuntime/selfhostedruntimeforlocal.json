@@ -1,0 +1,6 @@
+{
+	"name": "selfhostedruntimeforlocal",
+	"properties": {
+		"type": "SelfHosted"
+	}
+}
